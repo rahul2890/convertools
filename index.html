@@ -1611,21 +1611,33 @@ window.addEventListener('load',()=>{const miss=[['pdfjsLib','PDF'],['jspdf','PDF
   const cv=document.getElementById('heroFx');if(!cv)return;
   const hero=cv.parentElement,ctx=cv.getContext('2d');
   const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const F=[['PDF','#e5322d'],['WORD','#2b579a'],['EXCEL','#1d7044'],['PPT','#d24726'],['JPG','#8a3ff0'],['PNG','#0f8fb8']];
-  let W=0,H=0,cards=[],last=0,raf=0;
+  const F=[['PDF','#e5322d'],['EXCEL','#17864b'],['WORD','#2b579a'],['PPT','#e56b27'],['JPG','#cf3fdf'],['PNG','#12aee8']];
+  let W=0,H=0,cards=[],particles=[],gems=[],last=0,raf=0;
+  const pointer={x:0,y:0,tx:0,ty:0};
 
-  function mk(init){
-    const s=0.6+Math.random()*0.7;
-    const side=Math.random()<.5,edge=Math.random()*W*.27;
-    return {x:W>760?(side?edge:W-edge):Math.random()*W,y:init?Math.random()*H:H+70,s,vy:-(0.15+Math.random()*0.35),
-      ph:Math.random()*6.28,f:Math.floor(Math.random()*F.length),to:-1,t:0,flip:0,next:1+Math.random()*6};
+  function mk(init,index=0){
+    const s=0.78+Math.random()*0.82,side=index%2?1:-1;
+    const outer=Math.max(28,W*.095),inner=Math.max(outer,W/2-570),span=Math.max(0,inner-outer);
+    const x=W>=1050?(side<0?outer+Math.random()*span:W-outer-Math.random()*span):(side<0?W*.055:W*.945);
+    const slots=Math.max(1,Math.ceil((W<560?2:W<1050?4:8)/2));
+    const y=init?H*(.18+(Math.floor(index/2)/Math.max(1,slots-1))*.64+(Math.random()-.5)*.07):H+150;
+    return {index,side,x,y,s,z:Math.random(),vy:-(0.15+Math.random()*0.35),
+      ph:Math.random()*6.28,rot:(Math.random()-.5)*.18,spin:(Math.random()-.5)*.035,drift:(Math.random()-.5)*16,
+      f:Math.floor(Math.random()*F.length),to:-1,t:0,flip:0,next:1+Math.random()*6};
   }
   function size(){
     const dpr=Math.min(2,window.devicePixelRatio||1);
     W=hero.clientWidth;H=hero.clientHeight;
     cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
-    const n=Math.round(Math.min(18,Math.max(8,W*H/60000)));
-    cards=Array.from({length:n},()=>mk(true));
+    const n=W<560?2:W<1050?4:8;
+    cards=Array.from({length:n},(_,i)=>mk(true,i));
+    particles=Array.from({length:Math.min(16,Math.max(8,Math.round(W/90)))} ,()=>({
+      x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*2.2,a:.2+Math.random()*.35,p:Math.random()*6.28,v:.12+Math.random()*.28
+    }));
+    gems=Array.from({length:W<560?2:4},(_,i)=>({
+      x:W<560?W*(.18+i*.62):(i%2?W*.87:W*.13),y:H*(.2+Math.random()*.62),s:13+Math.random()*18,
+      rot:Math.random()*6.28,spin:(Math.random()-.5)*.22,p:Math.random()*6.28,c:i%2?'#8feaff':'#e6a7ff'
+    }));
   }
   function rr(x,y,w,h,r){
     ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
@@ -1636,42 +1648,89 @@ window.addEventListener('load',()=>{const miss=[['pdfjsLib','PDF'],['jspdf','PDF
     for(let x=14;x<W;x+=28)for(let y=14;y<H;y+=28)ctx.fillRect(x,y,1.6,1.6);
   }
   function draw(c){
-    const w=54*c.s,h=68*c.s,cx=c.x+Math.sin(c.ph)*12;
-    ctx.save();ctx.translate(cx,c.y);
+    const responsive=W<560?.34:W<850?.38:W<1200?.48:W<1400?.7:1,s=c.s*responsive;
+    const depth=.68+c.z*.62,w=88*s*depth,h=116*s*depth;
+    const padX=Math.min(W/2,w*.65+26),padY=Math.min(H/2,h*.58+20);
+    const rawX=c.x+Math.sin(c.ph*.55)*12+c.drift*Math.sin(c.ph*.28)+pointer.x*(.18+c.z*.34);
+    const rawY=c.y+Math.sin(c.ph*.8)*3+pointer.y*(.14+c.z*.3);
+    const cx=Math.max(padX,Math.min(W-padX,rawX)),cy=Math.max(padY,Math.min(H-padY,rawY));
+    const fi=(c.flip>0.5&&c.to>=0)?c.to:c.f,lab=F[fi][0],col=F[fi][1];
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(c.rot);ctx.transform(1,0,Math.sin(c.rot)*.22,1,0,0);
     const sx=c.flip>0?Math.abs(Math.cos(c.flip*Math.PI)):1;
     ctx.scale(Math.max(.05,sx),1);
-    const fade=W>760?1:.55;
-    ctx.globalAlpha=.6*fade;
-    rr(-w/2,-h/2,w,h,8*c.s);ctx.fillStyle='rgba(255,255,255,.14)';ctx.fill();
-    ctx.strokeStyle='rgba(255,255,255,.38)';ctx.lineWidth=1;ctx.stroke();
-    ctx.fillStyle='rgba(255,255,255,.28)';ctx.beginPath();
-    ctx.moveTo(w/2-12*c.s,-h/2);ctx.lineTo(w/2,-h/2+12*c.s);ctx.lineTo(w/2-12*c.s,-h/2+12*c.s);ctx.fill();
-    ctx.fillStyle='rgba(255,255,255,.32)';
-    for(let i=0;i<3;i++)ctx.fillRect(-w/2+8*c.s,-h/2+16*c.s+i*7*c.s,(w-16*c.s)*(i===2?.6:1),2.5*c.s);
-    const fi=(c.flip>0.5&&c.to>=0)?c.to:c.f;const lab=F[fi][0],col=F[fi][1];
-    ctx.globalAlpha=.9*fade;rr(-w/2+6*c.s,h/2-22*c.s,w-12*c.s,15*c.s,4*c.s);ctx.fillStyle=col;ctx.fill();
-    ctx.fillStyle='#fff';ctx.font='800 '+(8.5*c.s)+'px system-ui,sans-serif';
-    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(lab,0,h/2-14.5*c.s);
+    const fade=(W<850?.32:W<1200?.48:1)*(.62+c.z*.38),rad=11*depth;
+    for(let layer=5;layer>=1;layer--){
+      const off=layer*1.55*depth;ctx.globalAlpha=(.09+layer*.025)*fade;
+      if(layer===5){ctx.shadowColor='rgba(7,8,35,.82)';ctx.shadowBlur=24*depth;ctx.shadowOffsetX=off*.7;ctx.shadowOffsetY=off;}
+      rr(-w/2+off,-h/2+off,w,h,rad);ctx.fillStyle=col;ctx.fill();
+      ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetX=ctx.shadowOffsetY=0;
+    }
+    ctx.globalAlpha=.88*fade;ctx.shadowColor=col;ctx.shadowBlur=25*depth;
+    rr(-w/2,-h/2,w,h,rad);
+    const glass=ctx.createLinearGradient(-w/2,-h/2,w/2,h/2);
+    glass.addColorStop(0,'rgba(255,255,255,.34)');glass.addColorStop(.28,'rgba(226,236,255,.16)');glass.addColorStop(.68,'rgba(255,255,255,.075)');glass.addColorStop(1,'rgba(190,205,255,.18)');
+    ctx.fillStyle=glass;ctx.fill();ctx.shadowBlur=0;
+    ctx.strokeStyle=col;ctx.lineWidth=2.1*depth;ctx.shadowColor=col;ctx.shadowBlur=16*depth;ctx.stroke();ctx.shadowBlur=0;
+    ctx.strokeStyle='rgba(255,255,255,.78)';ctx.lineWidth=1;ctx.stroke();
+    ctx.save();rr(-w/2,-h/2,w,h,rad);ctx.clip();
+    const sheen=ctx.createLinearGradient(-w*.45,-h*.5,w*.48,h*.4);
+    sheen.addColorStop(0,'rgba(255,255,255,0)');sheen.addColorStop(.42,'rgba(255,255,255,.26)');sheen.addColorStop(.55,'rgba(255,255,255,.06)');sheen.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.globalAlpha=.8*fade;ctx.fillStyle=sheen;ctx.beginPath();ctx.moveTo(-w*.55,-h*.5);ctx.lineTo(-w*.12,-h*.5);ctx.lineTo(w*.55,h*.28);ctx.lineTo(w*.34,h*.5);ctx.closePath();ctx.fill();
+    ctx.restore();
+    ctx.globalAlpha=.64*fade;ctx.strokeStyle='rgba(255,255,255,.92)';ctx.lineWidth=1.25*depth;
+    ctx.beginPath();ctx.moveTo(-w*.34,-h*.38);ctx.lineTo(w*.12,-h*.38);ctx.stroke();
+    ctx.globalAlpha=.55*fade;ctx.fillStyle='rgba(255,255,255,.45)';ctx.beginPath();
+    ctx.moveTo(w/2-17*depth,-h/2);ctx.lineTo(w/2,-h/2+17*depth);ctx.lineTo(w/2-17*depth,-h/2+17*depth);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.31)';
+    for(let i=0;i<3;i++)ctx.fillRect(-w*.32,-h*.24+i*12*depth,w*.62*(i===2?.72:1),3.2*depth);
+    ctx.globalAlpha=.96*fade;rr(-w*.37,h*.29,w*.74,21*depth,6*depth);ctx.fillStyle=col;ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='800 '+(10.5*depth)+'px system-ui,sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(lab,0,h*.29+10.5*depth);
     ctx.restore();
     if(c.flip>0){
       ctx.save();ctx.globalAlpha=(1-c.flip)*.8;ctx.strokeStyle='#fff6a8';ctx.lineWidth=1.5;
-      ctx.beginPath();ctx.arc(cx,c.y,40*c.s*(0.6+c.flip),0,6.28);ctx.stroke();ctx.restore();
+      ctx.beginPath();ctx.arc(cx,cy,40*s*depth*(0.6+c.flip),0,6.28);ctx.stroke();ctx.restore();
+    }
+  }
+  function drawParticles(dt=0){
+    for(const p of particles){p.y-=p.v*dt*18;p.p+=dt*.7;if(p.y<0)p.y=H;
+      ctx.save();ctx.globalAlpha=p.a*(.72+.28*Math.sin(p.p));ctx.fillStyle='#fff';ctx.shadowColor='#b6c8ff';ctx.shadowBlur=12;
+      ctx.beginPath();ctx.arc(p.x+Math.sin(p.p)*3,p.y,p.r,0,6.28);ctx.fill();ctx.restore();}
+  }
+  function drawGems(dt=0){
+    for(const g of gems){g.rot+=g.spin*dt;g.p+=dt*.65;
+      const x=g.x+Math.sin(g.p)*7,y=g.y+Math.cos(g.p*.8)*9,s=g.s;
+      ctx.save();ctx.translate(x,y);ctx.rotate(g.rot);ctx.globalAlpha=.52;
+      ctx.shadowColor=g.c;ctx.shadowBlur=20;ctx.strokeStyle='rgba(225,244,255,.68)';ctx.lineWidth=1.2;
+      ctx.beginPath();ctx.moveTo(0,-s);ctx.lineTo(s*.72,-s*.28);ctx.lineTo(s*.52,s*.72);ctx.lineTo(0,s);ctx.lineTo(-s*.52,s*.72);ctx.lineTo(-s*.72,-s*.28);ctx.closePath();
+      const crystal=ctx.createLinearGradient(-s,-s,s,s);crystal.addColorStop(0,'rgba(255,255,255,.34)');crystal.addColorStop(1,g.c);
+      ctx.fillStyle=crystal;ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+      ctx.beginPath();ctx.moveTo(0,-s);ctx.lineTo(0,s);ctx.moveTo(-s*.72,-s*.28);ctx.lineTo(0,s);ctx.lineTo(s*.72,-s*.28);ctx.stroke();ctx.restore();
     }
   }
   function frame(ts){
     const dt=last?Math.min(.05,(ts-last)/1000):0;last=ts;
+    pointer.x+=(pointer.tx-pointer.x)*Math.min(1,dt*2.4);pointer.y+=(pointer.ty-pointer.y)*Math.min(1,dt*2.4);
     ctx.clearRect(0,0,W,H);dots();
+    drawParticles(dt);drawGems(dt);
     for(const c of cards){
-      c.y+=c.vy*60*dt;c.ph+=dt*.6;c.t+=dt;
+      c.y+=c.vy*60*dt;c.ph+=dt*.6;c.rot+=c.spin*dt;c.z=.5+.5*Math.sin(c.ph*.38);c.t+=dt;
       if(c.flip>0){c.flip+=dt*1.2;if(c.flip>=1){c.f=c.to;c.to=-1;c.flip=0;}}
       else if(c.t>c.next){c.t=0;c.next=3+Math.random()*6;c.to=(c.f+1+Math.floor(Math.random()*(F.length-1)))%F.length;c.flip=0.001;}
-      if(c.y<-90)Object.assign(c,mk(false));
+      if(c.y<-150)Object.assign(c,mk(false,c.index));
       draw(c);
     }
     raf=requestAnimationFrame(frame);
   }
-  function start(){cancelAnimationFrame(raf);last=0;if(reduce){ctx.clearRect(0,0,W,H);dots();cards.forEach(draw);}else raf=requestAnimationFrame(frame);}
+  function start(){cancelAnimationFrame(raf);last=0;if(reduce){ctx.clearRect(0,0,W,H);dots();drawParticles();drawGems();cards.forEach(draw);}else raf=requestAnimationFrame(frame);}
   size();start();
+  if(!reduce&&matchMedia('(pointer:fine)').matches){
+    hero.addEventListener('pointermove',function(e){const r=hero.getBoundingClientRect();
+      pointer.tx=Math.max(-1,Math.min(1,((e.clientX-r.left)/r.width-.5)*2));
+      pointer.ty=Math.max(-1,Math.min(1,((e.clientY-r.top)/r.height-.5)*2));
+    },{passive:true});
+    hero.addEventListener('pointerleave',function(){pointer.tx=0;pointer.ty=0;},{passive:true});
+  }
   let lastW=W;
   window.addEventListener('resize',function(){if(hero.clientWidth!==lastW||Math.abs(hero.clientHeight-H)>80){lastW=hero.clientWidth;size();start();}});
   document.addEventListener('visibilitychange',function(){if(document.hidden)cancelAnimationFrame(raf);else start();});

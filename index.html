@@ -131,6 +131,16 @@ main{max-width:1000px;margin:-70px auto 20px;padding:0 14px;position:relative;sc
 .field{display:flex;flex-direction:column;gap:5px;font-size:14px}
 .field>span{font-weight:600}
 input[type=number],select,input[type=text]{border:1.5px solid var(--line);border-radius:10px;padding:10px;font-size:15px;background:#fff;color:var(--ink);width:100%}
+input[type=email],input[type=tel]{border:1.5px solid var(--line);border-radius:10px;padding:10px;font-size:15px;background:#fff;color:var(--ink);width:100%}
+.contact-card{max-width:680px;margin:0 auto}
+.contact-card .st{margin-top:4px}
+.contact-card .ss{margin-bottom:20px}
+.contact-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.contact-form .field:first-child{grid-column:1/-1}
+.contact-status{font-size:13px;color:var(--muted);grid-column:1/-1;margin:0}
+.contact-thanks{text-align:center;padding:18px 8px}
+.contact-thanks .checkmark{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:#e7f8f0;color:var(--ok);font-size:28px;margin:0 auto 12px}
+@media (max-width:560px){.contact-form{grid-template-columns:1fr}.contact-form .field:first-child{grid-column:auto}}
 input[type=range]{width:100%;accent-color:var(--pri)}
 .inline{display:flex;gap:8px;align-items:center}
 .check{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}
@@ -270,6 +280,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:10px 10px 30p
       <a href="#tools" class="hide-m" data-go="convert">Converter</a>
       <a href="#tools" class="hide-m" data-go="resize">Resize</a>
       <a href="#features" class="hide-m">Features</a>
+      <a href="#contact" class="hide-m">Contact</a>
       <a href="#faq" class="hide-m">Help</a>
     </div>
   </div>
@@ -517,6 +528,26 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:10px 10px 30p
   </div>
 </section>
 
+<section class="section" id="contact" style="scroll-margin-top:80px">
+  <div class="card contact-card">
+    <h2 class="st">Contact us</h2>
+    <p class="ss">Leave your details and we’ll be in touch.</p>
+    <form id="contactForm" class="contact-form">
+      <label class="field"><span>Name</span><input type="text" name="name" autocomplete="name" required></label>
+      <label class="field"><span>Email</span><input type="email" name="email" autocomplete="email" required></label>
+      <label class="field"><span>Phone number</span><input type="tel" name="phone" autocomplete="tel" inputmode="tel" required></label>
+      <button class="btn primary" type="submit">Submit</button>
+    </form>
+    <p class="contact-status" id="contactStatus" role="status" aria-live="polite">Google Sheets connection will be added when its URL is ready.</p>
+    <div class="contact-thanks" id="contactThanks" role="status" aria-live="polite" style="display:none">
+      <div class="checkmark" aria-hidden="true">✓</div>
+      <h2 class="st">Thank you!</h2>
+      <p class="ss" id="contactThanksText"></p>
+      <button class="btn ghost" id="contactAgain" type="button">Send another response</button>
+    </div>
+  </div>
+</section>
+
 <section class="section faq" id="faq" style="scroll-margin-top:80px">
   <h2 class="st">Questions &amp; answers</h2>
   <p class="ss">Everything you need to know.</p>
@@ -538,7 +569,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:10px 10px 30p
 
 <footer class="foot">
   <div style="font-size:16px"><b>📁 ConverTools</b></div>
-  <div style="margin-top:8px"><a href="#tools" data-go="convert">Converter</a> · <a href="#tools" data-go="resize">Resize &amp; Compress</a> · <a href="#features">Features</a> · <a href="#faq">Help</a></div>
+  <div style="margin-top:8px"><a href="#tools" data-go="convert">Converter</a> · <a href="#tools" data-go="resize">Resize &amp; Compress</a> · <a href="#features">Features</a> · <a href="#contact">Contact</a> · <a href="#faq">Help</a></div>
   <div style="margin-top:8px">© <span id="yr"></span> ConverTools · <a href="https://convertools.chaishvisupportit.com/">convertools.chaishvisupportit.com</a></div>
   <div style="margin-top:6px">A free service by <a href="https://chaishvisupportit.com/">Chaishvi IT Support</a></div>
   <div style="margin-top:6px;font-size:12px;opacity:.7">🔒 Your files never leave your device. 100% private.</div>
@@ -1599,6 +1630,18 @@ $('#docGo').onclick=async()=>{
   $('#yr').textContent=new Date().getFullYear();
   $$('[data-go]').forEach(a=>a.addEventListener('click',()=>{const t=$(`.tab[data-tab="${a.dataset.go}"]`);if(t)t.click();}));
   const h=location.hash.replace('#','');if(h==='resize'||h==='convert'){$(`.tab[data-tab="${h}"]`).click();setTimeout(()=>$('#tools').scrollIntoView(),100);}
+})();
+
+/* Contact form: show a thank-you state; connect the Google Sheets endpoint when provided. */
+(function(){
+  const form=$('#contactForm');if(!form)return;
+  const thanks=$('#contactThanks'),status=$('#contactStatus');
+  form.addEventListener('submit',e=>{
+    e.preventDefault();
+    form.style.display='none';status.style.display='none';thanks.style.display='block';
+    $('#contactThanksText').textContent='Your details are not sent yet. The Google Sheets URL must be connected first.';
+  });
+  $('#contactAgain').onclick=()=>{thanks.style.display='none';status.style.display='';form.style.display='';form.reset();};
 })();
 
 /* library check */
